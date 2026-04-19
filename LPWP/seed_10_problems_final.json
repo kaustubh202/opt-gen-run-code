@@ -1,0 +1,719 @@
+[
+  {
+    "id": "1117636837",
+    "problem_statement": "A fishery wants to transport their catch. They can either use local sled dogs or trucks. Local sled dogs can take 100 fish per trip while trucks can take 300 fish per trip. The cost per trip for sled dogs is $50 while the cost per trip for a truck is $100. The budget is at most $1000 and the number of sled dog trips must be less than the number of truck trips. Formulate an LP to maximize the number of fish that can be transported.",
+    "original_formulation": {
+      "vars": [
+        "sled dogs",
+        "trucks"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "number of fish",
+        "terms": {
+          "sled dogs": "100",
+          "trucks": "300"
+        }
+      },
+      "constraints": [
+        {
+          "type": "linear",
+          "direction": "budget",
+          "limit": "1000",
+          "terms": {
+            "sled dogs": "50",
+            "truck": "100"
+          },
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "xy",
+          "x_var": "sled dog",
+          "direction": "less than",
+          "y_var": "truck",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "S": "number of sled dog trips",
+        "T": "number of truck trips"
+      },
+      "objective": "Maximize: 100*S + 300*T",
+      "constraints": [
+        "50*S + 100*T <= 1000  (Budget)",
+        "S <= T  (Sled dog trips <= truck trips)",
+        "S >= 0, T >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_1117636837 ;\n\nobjective : maximize 100*x_sled_dogs + 300*x_trucks ;\n\nsubject to :\n    50*x_sled_dogs + 100*x_trucks <= 1000 ;\n    x_sled_dogs - x_trucks <= 0 ;  // sled dog <= truck\n\nvariables :\n    x_sled_dogs [0, inf] continuous ;\n    x_trucks [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_1117636837\nprob = LpProblem(\"lp_1117636837\", LpMaximize)\n\n# Decision Variables\nx_sled_dogs = LpVariable(\"x_sled_dogs\", lowBound=0, cat=\"Continuous\")  # sled dogs\nx_trucks = LpVariable(\"x_trucks\", lowBound=0, cat=\"Continuous\")  # trucks\n\n# Objective: maximize\nprob += 100 * x_sled_dogs + 300 * x_trucks, \"objective\"\n\n# Constraints\nprob += 50 * x_sled_dogs + 100 * x_trucks <= 1000, \"c1\"  # linear\nprob += x_sled_dogs - x_trucks <= 0, \"c2\"  # sled dog <= truck\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 3000.0,
+      "variable_values": {
+        "x_sled_dogs": 0.0,
+        "x_trucks": 10.0
+      }
+    }
+  },
+  {
+    "id": "1884763091",
+    "problem_statement": "An office supply company makes two types of printers: color printers and black and white printers. Different sections of the factory with different teams produce each printer. The color printer team can produce at most 20 color printers per day while the black and white printer team can produce at most 30 black and white printers per day. Both teams require use of the same paper tray installing machine and this machine can make at most 35 printers of either type each day. Color printers generate a profit of $200 per printer while black and white printers generate a profit of $70 per printer. How many of each printer should be made to maximize the company's profit?",
+    "original_formulation": {
+      "vars": [
+        "color printers",
+        "black and white printers"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "Color printers": "200",
+          "black and white printers": "70"
+        }
+      },
+      "constraints": [
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "20",
+          "var": "color printers",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "30",
+          "var": "black and white printers",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "sum",
+          "direction": "at most",
+          "limit": "35",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "C": "color printers produced",
+        "B": "B&W printers produced"
+      },
+      "objective": "Maximize: 200*C + 70*B",
+      "constraints": [
+        "C <= 20  (Color printer capacity)",
+        "B <= 30  (B&W printer capacity)",
+        "C + B <= 35  (Paper tray machine)",
+        "C >= 0, B >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_1884763091 ;\n\nobjective : maximize 200*x_color_printers + 70*x_black_and_white_printers ;\n\nsubject to :\n    x_color_printers <= 20 ;\n    x_black_and_white_printers <= 30 ;\n    x_color_printers + x_black_and_white_printers <= 35 ;  // sum over all decision variables\n\nvariables :\n    x_color_printers [0, 20] continuous ;\n    x_black_and_white_printers [0, 30] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_1884763091\nprob = LpProblem(\"lp_1884763091\", LpMaximize)\n\n# Decision Variables\nx_color_printers = LpVariable(\"x_color_printers\", lowBound=0, upBound=20, cat=\"Continuous\")  # color printers\nx_black_and_white_printers = LpVariable(\"x_black_and_white_printers\", lowBound=0, upBound=30, cat=\"Continuous\")  # black and white printers\n\n# Objective: maximize\nprob += 200 * x_color_printers + 70 * x_black_and_white_printers, \"objective\"\n\n# Constraints\nprob += x_color_printers <= 20, \"c1\"  # upperbound\nprob += x_black_and_white_printers <= 30, \"c2\"  # upperbound\nprob += x_color_printers + x_black_and_white_printers <= 35, \"c3\"  # sum over all decision variables\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 5050.0,
+      "variable_values": {
+        "x_black_and_white_printers": 15.0,
+        "x_color_printers": 20.0
+      }
+    }
+  },
+  {
+    "id": "-1394927728",
+    "problem_statement": "An accounting firm has senior accountants earning $3000 per week and junior accountants earning $1000 per week. The contracts with companies to provide accounting services require at least 100 accountants, of whom at least 5 must be senior accountants. To make sure there is enough experience on the accounting team, the number of senior accountants should be at least a third of the number to junior accountants. The firm wants to keep the weekly wage bill below $150000. Formulate an LP to minimize the wage bill.",
+    "original_formulation": {
+      "vars": [
+        "senior accountants",
+        "junior accountants"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "minimize",
+        "name": "wage bill",
+        "terms": {
+          "senior accountants": "3000",
+          "junior accountants": "1000"
+        }
+      },
+      "constraints": [
+        {
+          "type": "sum",
+          "direction": "at least",
+          "limit": "100",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "5",
+          "var": "senior accountants",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "senior accountants",
+          "direction": "at least",
+          "param": "third",
+          "y_var": "junior accountants",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "linear",
+          "direction": "below",
+          "limit": "150000",
+          "terms": {
+            "senior accountants": "3000",
+            "junior accountants": "1000"
+          },
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "S": "senior accountants",
+        "J": "junior accountants"
+      },
+      "objective": "Minimize: 3000*S + 1000*J",
+      "constraints": [
+        "S + J >= 100  (Min accountants)",
+        "S >= 5  (Min seniors)",
+        "S >= (1/3)*J  (Experience ratio)",
+        "3000*S + 1000*J <= 150000  (Budget cap)",
+        "S >= 0, J >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp__1394927728 ;\n\nobjective : minimize 3000*x_senior_accountants + 1000*x_junior_accountants ;\n\nsubject to :\n    x_senior_accountants + x_junior_accountants >= 100 ;  // sum over all decision variables\n    x_senior_accountants >= 5 ;\n    x_senior_accountants - 0.333333*x_junior_accountants >= 0 ;  // senior accountants >= third * junior accountants\n    3000*x_senior_accountants + 1000*x_junior_accountants <= 150000 ;\n\nvariables :\n    x_senior_accountants [0, inf] continuous ;\n    x_junior_accountants [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_-1394927728\nprob = LpProblem(\"lp_-1394927728\", LpMinimize)\n\n# Decision Variables\nx_senior_accountants = LpVariable(\"x_senior_accountants\", lowBound=0, cat=\"Continuous\")  # senior accountants\nx_junior_accountants = LpVariable(\"x_junior_accountants\", lowBound=0, cat=\"Continuous\")  # junior accountants\n\n# Objective: minimize\nprob += 3000 * x_senior_accountants + 1000 * x_junior_accountants, \"objective\"\n\n# Constraints\nprob += x_senior_accountants + x_junior_accountants >= 100, \"c1\"  # sum over all decision variables\nprob += x_senior_accountants >= 5, \"c2\"  # lowerbound\nprob += x_senior_accountants - 0.3333333333 * x_junior_accountants >= 0, \"c3\"  # senior accountants >= third * junior accountants\nprob += 3000 * x_senior_accountants + 1000 * x_junior_accountants <= 150000, \"c4\"  # linear\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (minimize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 150000.0,
+      "variable_values": {
+        "x_junior_accountants": 75.0,
+        "x_senior_accountants": 25.0
+      }
+    }
+  },
+  {
+    "id": "294897151",
+    "problem_statement": "Ben is growing apples and pears on his orchard. He has 50 acres available on which he must grow a minimum of 5 acres of apples and a minimum of 10 acres of pears to meet demands. The profit per apple is $2 and the profit per pear is $4. He prefers to grow more pears than apples but limitations in his workforce allow him to grow at most twice the amount of pears as apples. How many of each fruit should Ben grow in order to maximize his profit? What is that profit?",
+    "original_formulation": {
+      "vars": [
+        "apples",
+        "pears"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "apple": "2",
+          "pear": "4"
+        }
+      },
+      "constraints": [
+        {
+          "type": "sum",
+          "direction": "available",
+          "limit": "50",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "minimum",
+          "limit": "5",
+          "var": "apples",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "minimum",
+          "limit": "10",
+          "var": "pears",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "pears",
+          "direction": "at most",
+          "param": "twice",
+          "y_var": "apples",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "A": "acres of apples",
+        "P": "acres of pears"
+      },
+      "objective": "Maximize: 2*A + 4*P",
+      "constraints": [
+        "A + P <= 50  (Total acreage)",
+        "A >= 5  (Min apples)",
+        "P >= 10  (Min pears)",
+        "P <= 2*A  (Workforce limit)",
+        "A >= 0, P >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_294897151 ;\n\nobjective : maximize 2*x_apples + 4*x_pears ;\n\nsubject to :\n    x_apples + x_pears <= 50 ;  // sum over all decision variables\n    x_apples >= 5 ;\n    x_pears >= 10 ;\n    x_pears - 2*x_apples <= 0 ;  // pears <= twice * apples\n\nvariables :\n    x_apples [0, inf] continuous ;\n    x_pears [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_294897151\nprob = LpProblem(\"lp_294897151\", LpMaximize)\n\n# Decision Variables\nx_apples = LpVariable(\"x_apples\", lowBound=0, cat=\"Continuous\")  # apples\nx_pears = LpVariable(\"x_pears\", lowBound=0, cat=\"Continuous\")  # pears\n\n# Objective: maximize\nprob += 2 * x_apples + 4 * x_pears, \"objective\"\n\n# Constraints\nprob += x_apples + x_pears <= 50, \"c1\"  # sum over all decision variables\nprob += x_apples >= 5, \"c2\"  # lowerbound\nprob += x_pears >= 10, \"c3\"  # lowerbound\nprob += x_pears - 2 * x_apples <= 0, \"c4\"  # pears <= twice * apples\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 166.666666,
+      "variable_values": {
+        "x_apples": 16.666667,
+        "x_pears": 33.333333
+      }
+    }
+  },
+  {
+    "id": "741805703",
+    "problem_statement": "A lighting company makes desk-lamps and night-lamps. There is an expected demand of at least 30 desk-lamps and 50 night-lamps each day. However, due to the size of their factory, they can make at most 150 desk-lamps and 180 night-lamps per day. To satisfy a contract, a minimum of 100 lamps must be made each day. If the profit per desk-lamp sold is $5 and the profit per night-lamp sold is $8, how many lamps of each type should be made to maximize profit?",
+    "original_formulation": {
+      "vars": [
+        "desk-lamps",
+        "night-lamps"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "night-lamp": "8",
+          "desk-lamp": "5"
+        }
+      },
+      "constraints": [
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "30",
+          "var": "desk-lamps",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "50",
+          "var": "night-lamps",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "150",
+          "var": "desk-lamps",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "180",
+          "var": "night-lamps",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "sum",
+          "direction": "minimum",
+          "limit": "100",
+          "operator": "GREATER_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "D": "desk-lamps per day",
+        "N": "night-lamps per day"
+      },
+      "objective": "Maximize: 5*D + 8*N",
+      "constraints": [
+        "D >= 30  (Desk-lamp demand)",
+        "N >= 50  (Night-lamp demand)",
+        "D <= 150  (Desk-lamp capacity)",
+        "N <= 180  (Night-lamp capacity)",
+        "D + N >= 100  (Contract minimum)",
+        "D >= 0, N >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_741805703 ;\n\nobjective : maximize 8*x_night_lamps + 5*x_desk_lamps ;\n\nsubject to :\n    x_desk_lamps >= 30 ;\n    x_night_lamps >= 50 ;\n    x_desk_lamps <= 150 ;\n    x_night_lamps <= 180 ;\n    x_desk_lamps + x_night_lamps >= 100 ;  // sum over all decision variables\n\nvariables :\n    x_desk_lamps [0, 150] continuous ;\n    x_night_lamps [0, 180] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_741805703\nprob = LpProblem(\"lp_741805703\", LpMaximize)\n\n# Decision Variables\nx_desk_lamps = LpVariable(\"x_desk_lamps\", lowBound=0, upBound=150, cat=\"Continuous\")  # desk-lamps\nx_night_lamps = LpVariable(\"x_night_lamps\", lowBound=0, upBound=180, cat=\"Continuous\")  # night-lamps\n\n# Objective: maximize\nprob += 8 * x_night_lamps + 5 * x_desk_lamps, \"objective\"\n\n# Constraints\nprob += x_desk_lamps >= 30, \"c1\"  # lowerbound\nprob += x_night_lamps >= 50, \"c2\"  # lowerbound\nprob += x_desk_lamps <= 150, \"c3\"  # upperbound\nprob += x_night_lamps <= 180, \"c4\"  # upperbound\nprob += x_desk_lamps + x_night_lamps >= 100, \"c5\"  # sum over all decision variables\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 2190.0,
+      "variable_values": {
+        "x_desk_lamps": 150.0,
+        "x_night_lamps": 180.0
+      }
+    }
+  },
+  {
+    "id": "2005236115",
+    "problem_statement": "Mr. Roberts want to invest in the telecom and healthcare industries. He has $100000 to invest. He has decided that the amount invested in telecom be at least three times as much as the amount invested in healthcare. But the money invested in telecom must be at most $70000. If investments in telecom earn 3% and investments in healthcare earn 1%, how much should Mr. Roberts invest in each to maximize profit?",
+    "original_formulation": {
+      "vars": [
+        "telecom",
+        "healthcare"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "telecom": "3%",
+          "healthcare": "1%"
+        }
+      },
+      "constraints": [
+        {
+          "type": "sum",
+          "direction": "has",
+          "limit": "100000",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "telecom",
+          "direction": "at least",
+          "param": "three",
+          "y_var": "healthcare",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "70000",
+          "var": "telecom",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "T": "dollars invested in telecom",
+        "H": "dollars invested in healthcare"
+      },
+      "objective": "Maximize: 0.03*T + 0.01*H",
+      "constraints": [
+        "T + H <= 100000  (Total budget)",
+        "T >= 3*H  (Telecom at least 3x healthcare)",
+        "T <= 70000  (Max telecom investment)",
+        "T >= 0, H >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_2005236115 ;\n\nobjective : maximize 0.03*x_telecom + 0.01*x_healthcare ;\n\nsubject to :\n    x_telecom + x_healthcare <= 100000 ;  // sum over all decision variables\n    x_telecom - 3*x_healthcare >= 0 ;  // telecom >= three * healthcare\n    x_telecom <= 70000 ;\n\nvariables :\n    x_telecom [0, 70000] continuous ;\n    x_healthcare [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_2005236115\nprob = LpProblem(\"lp_2005236115\", LpMaximize)\n\n# Decision Variables\nx_telecom = LpVariable(\"x_telecom\", lowBound=0, upBound=70000, cat=\"Continuous\")  # telecom\nx_healthcare = LpVariable(\"x_healthcare\", lowBound=0, cat=\"Continuous\")  # healthcare\n\n# Objective: maximize\nprob += 0.03 * x_telecom + 0.01 * x_healthcare, \"objective\"\n\n# Constraints\nprob += x_telecom + x_healthcare <= 100000, \"c1\"  # sum over all decision variables\nprob += x_telecom - 3 * x_healthcare >= 0, \"c2\"  # telecom >= three * healthcare\nprob += x_telecom <= 70000, \"c3\"  # upperbound\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 2333.33333,
+      "variable_values": {
+        "x_healthcare": 23333.333,
+        "x_telecom": 70000.0
+      }
+    }
+  },
+  {
+    "id": "1344881875",
+    "problem_statement": "A farmer has 140 hectares available to grow tomatoes and potatoes. She prefers to plant more tomatoes than potatoes, but the soil and weather conditions allow her to grow at most twice the amount of tomatoes to that of potatoes. In addition, she must grow at least 20 hectares of tomatoes and at least 30 hectares of potatoes to meet community demands. If the profit per hectare of tomatoes is $350 and the profit per hectare of potatoes is $600, how many hectares of each crop should she plant to maximize profit? What is this profit?",
+    "original_formulation": {
+      "vars": [
+        "tomatoes",
+        "potatoes"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "tomatoes": "350",
+          "potatoes": "600"
+        }
+      },
+      "constraints": [
+        {
+          "type": "sum",
+          "direction": "available",
+          "limit": "140",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "tomatoes",
+          "direction": "at most",
+          "param": "twice",
+          "y_var": "potatoes",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "20",
+          "var": "tomatoes",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "30",
+          "var": "potatoes",
+          "operator": "GREATER_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "T": "hectares of tomatoes",
+        "P": "hectares of potatoes"
+      },
+      "objective": "Maximize: 350*T + 600*P",
+      "constraints": [
+        "T + P <= 140  (Total land)",
+        "T <= 2*P  (Max tomato-to-potato ratio)",
+        "T >= 20  (Min tomatoes)",
+        "P >= 30  (Min potatoes)",
+        "T >= 0, P >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_1344881875 ;\n\nobjective : maximize 350*x_tomatoes + 600*x_potatoes ;\n\nsubject to :\n    x_tomatoes + x_potatoes <= 140 ;  // sum over all decision variables\n    x_tomatoes - 2*x_potatoes <= 0 ;  // tomatoes <= twice * potatoes\n    x_tomatoes >= 20 ;\n    x_potatoes >= 30 ;\n\nvariables :\n    x_tomatoes [0, inf] continuous ;\n    x_potatoes [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_1344881875\nprob = LpProblem(\"lp_1344881875\", LpMaximize)\n\n# Decision Variables\nx_tomatoes = LpVariable(\"x_tomatoes\", lowBound=0, cat=\"Continuous\")  # tomatoes\nx_potatoes = LpVariable(\"x_potatoes\", lowBound=0, cat=\"Continuous\")  # potatoes\n\n# Objective: maximize\nprob += 350 * x_tomatoes + 600 * x_potatoes, \"objective\"\n\n# Constraints\nprob += x_tomatoes + x_potatoes <= 140, \"c1\"  # sum over all decision variables\nprob += x_tomatoes - 2 * x_potatoes <= 0, \"c2\"  # tomatoes <= twice * potatoes\nprob += x_tomatoes >= 20, \"c3\"  # lowerbound\nprob += x_potatoes >= 30, \"c4\"  # lowerbound\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 79000.0,
+      "variable_values": {
+        "x_potatoes": 120.0,
+        "x_tomatoes": 20.0
+      }
+    }
+  },
+  {
+    "id": "85734555",
+    "problem_statement": "A audio company make two types of headphones: wired headphones and wireless headphones. Two different teams make each type of headphones. The wired team can make at most 100 wired headphones per day and the wireless team can make at most 170 wireless headphones per day. Both teams require use of a shared audio testing machine, and this machine can be used to make a maximum of 150 headphones per day. The profit per wired headphone is $50 and the profit per wireless headphone $20. How many of each headphone should be made to maximize profit?",
+    "original_formulation": {
+      "vars": [
+        "wired headphones",
+        "wireless headphones"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "wired headphone": "50",
+          "wireless headphone": "20"
+        }
+      },
+      "constraints": [
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "100",
+          "var": "wired headphones",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "170",
+          "var": "wireless headphones",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "sum",
+          "direction": "maximum",
+          "limit": "150",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "W": "wired headphones",
+        "R": "wireless headphones"
+      },
+      "objective": "Maximize: 50*W + 20*R",
+      "constraints": [
+        "W <= 100  (Wired team capacity)",
+        "R <= 170  (Wireless team capacity)",
+        "W + R <= 150  (Testing machine capacity)",
+        "W >= 0, R >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_85734555 ;\n\nobjective : maximize 50*x_wired_headphones + 20*x_wireless_headphones ;\n\nsubject to :\n    x_wired_headphones <= 100 ;\n    x_wireless_headphones <= 170 ;\n    x_wired_headphones + x_wireless_headphones <= 150 ;  // sum over all decision variables\n\nvariables :\n    x_wired_headphones [0, 100] continuous ;\n    x_wireless_headphones [0, 170] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_85734555\nprob = LpProblem(\"lp_85734555\", LpMaximize)\n\n# Decision Variables\nx_wired_headphones = LpVariable(\"x_wired_headphones\", lowBound=0, upBound=100, cat=\"Continuous\")  # wired headphones\nx_wireless_headphones = LpVariable(\"x_wireless_headphones\", lowBound=0, upBound=170, cat=\"Continuous\")  # wireless headphones\n\n# Objective: maximize\nprob += 50 * x_wired_headphones + 20 * x_wireless_headphones, \"objective\"\n\n# Constraints\nprob += x_wired_headphones <= 100, \"c1\"  # upperbound\nprob += x_wireless_headphones <= 170, \"c2\"  # upperbound\nprob += x_wired_headphones + x_wireless_headphones <= 150, \"c3\"  # sum over all decision variables\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 6000.0,
+      "variable_values": {
+        "x_wired_headphones": 100.0,
+        "x_wireless_headphones": 50.0
+      }
+    }
+  },
+  {
+    "id": "359376818",
+    "problem_statement": "Jacob has $3000 to invest. He has decided to invest in his favorite clothing company and his favorite tech company. He has decided that the money invested in his favorite clothing company must be at least four times as much as the amount invested in his favorite tech company. He has also limited himself to invest at most $500 in his favorite tech company. If the money invested in his favorite clothing company earns 7% and the money invested in his favorite tech company earns 10%, how much should he invest in each to maximize his profit?",
+    "original_formulation": {
+      "vars": [
+        "clothing company",
+        "tech company"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "clothing company": "7%",
+          "tech company": "10%"
+        }
+      },
+      "constraints": [
+        {
+          "type": "sum",
+          "direction": "has",
+          "limit": "3000",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "clothing company",
+          "direction": "at least",
+          "param": "four",
+          "y_var": "tech company",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "500",
+          "var": "tech company",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "C": "dollars in clothing company",
+        "T": "dollars in tech company"
+      },
+      "objective": "Maximize: 0.07*C + 0.10*T",
+      "constraints": [
+        "C + T <= 3000  (Total budget)",
+        "C >= 4*T  (Clothing at least 4x tech)",
+        "T <= 500  (Max tech investment)",
+        "C >= 0, T >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp_359376818 ;\n\nobjective : maximize 0.07*x_clothing_company + 0.1*x_tech_company ;\n\nsubject to :\n    x_clothing_company + x_tech_company <= 3000 ;  // sum over all decision variables\n    x_clothing_company - 4*x_tech_company >= 0 ;  // clothing company >= four * tech company\n    x_tech_company <= 500 ;\n\nvariables :\n    x_clothing_company [0, inf] continuous ;\n    x_tech_company [0, 500] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_359376818\nprob = LpProblem(\"lp_359376818\", LpMaximize)\n\n# Decision Variables\nx_clothing_company = LpVariable(\"x_clothing_company\", lowBound=0, cat=\"Continuous\")  # clothing company\nx_tech_company = LpVariable(\"x_tech_company\", lowBound=0, upBound=500, cat=\"Continuous\")  # tech company\n\n# Objective: maximize\nprob += 0.07 * x_clothing_company + 0.1 * x_tech_company, \"objective\"\n\n# Constraints\nprob += x_clothing_company + x_tech_company <= 3000, \"c1\"  # sum over all decision variables\nprob += x_clothing_company - 4 * x_tech_company >= 0, \"c2\"  # clothing company >= four * tech company\nprob += x_tech_company <= 500, \"c3\"  # upperbound\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 225.0,
+      "variable_values": {
+        "x_clothing_company": 2500.0,
+        "x_tech_company": 500.0
+      }
+    }
+  },
+  {
+    "id": "-450888040",
+    "problem_statement": "Each month a store owner can spend at most $500 on carrots and cucumbers. A carrot costs the store owner $0.30 and a cucumber costs the store owner $0.50. Each carrot is sold for a profit of $0.75 and each cucumber is sold for a profit of $0.80. The owner estimates that the number of cucumbers sold is at most a third of the number of carrots sold. He also estimates that at least 300 carrots but at most 500 carrots are sold each month. How many of each, carrots and cucumbers, should be sold in order to maximize the profit?",
+    "original_formulation": {
+      "vars": [
+        "carrots",
+        "cucumbers"
+      ],
+      "objective": {
+        "type": "objective",
+        "direction": "maximize",
+        "name": "profit",
+        "terms": {
+          "carrot": "0.75",
+          "cucumber": "0.80"
+        }
+      },
+      "constraints": [
+        {
+          "type": "linear",
+          "direction": "at most",
+          "limit": "500",
+          "terms": {
+            "carrot": "0.30",
+            "cucumber": "0.50"
+          },
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "xby",
+          "x_var": "cucumbers",
+          "direction": "at most",
+          "param": "third",
+          "y_var": "carrots",
+          "operator": "LESS_OR_EQUAL"
+        },
+        {
+          "type": "lowerbound",
+          "direction": "at least",
+          "limit": "300",
+          "var": "carrots",
+          "operator": "GREATER_OR_EQUAL"
+        },
+        {
+          "type": "upperbound",
+          "direction": "at most",
+          "limit": "500",
+          "var": "carrots",
+          "operator": "LESS_OR_EQUAL"
+        }
+      ]
+    },
+    "simple_formulation": {
+      "variables": {
+        "C": "number of carrots",
+        "U": "number of cucumbers"
+      },
+      "objective": "Maximize: 0.75*C + 0.80*U",
+      "constraints": [
+        "0.30*C + 0.50*U <= 500  (Monthly budget)",
+        "U <= (1/3)*C  (Cucumber sales ratio)",
+        "C >= 300  (Min carrots)",
+        "C <= 500  (Max carrots)",
+        "C >= 0, U >= 0  (Non-negativity)"
+      ]
+    },
+    "optbnf_formulation": "problem : LP lp__450888040 ;\n\nobjective : maximize 0.75*x_carrots + 0.8*x_cucumbers ;\n\nsubject to :\n    0.3*x_carrots + 0.5*x_cucumbers <= 500 ;\n    x_cucumbers - 0.333333*x_carrots <= 0 ;  // cucumbers <= third * carrots\n    x_carrots >= 300 ;\n    x_carrots <= 500 ;\n\nvariables :\n    x_carrots [0, 500] continuous ;\n    x_cucumbers [0, inf] continuous ;",
+    "solver_code": "from pulp import *\n\n# Problem: lp_-450888040\nprob = LpProblem(\"lp_-450888040\", LpMaximize)\n\n# Decision Variables\nx_carrots = LpVariable(\"x_carrots\", lowBound=0, upBound=500, cat=\"Continuous\")  # carrots\nx_cucumbers = LpVariable(\"x_cucumbers\", lowBound=0, cat=\"Continuous\")  # cucumbers\n\n# Objective: maximize\nprob += 0.75 * x_carrots + 0.8 * x_cucumbers, \"objective\"\n\n# Constraints\nprob += 0.3 * x_carrots + 0.5 * x_cucumbers <= 500, \"c1\"  # linear\nprob += x_cucumbers - 0.3333333333 * x_carrots <= 0, \"c2\"  # cucumbers <= third * carrots\nprob += x_carrots >= 300, \"c3\"  # lowerbound\nprob += x_carrots <= 500, \"c4\"  # upperbound\n\n# Solve\nprob.solve(PULP_CBC_CMD(msg=0))\n\n# Results\nprint(f\"Status: {LpStatus[prob.status]}\")\nprint(f\"Objective (maximize): {value(prob.objective)}\")\nfor v in prob.variables():\n    print(f\"  {v.name} = {v.varValue}\")",
+    "solution": {
+      "status": "Optimal",
+      "is_feasible": true,
+      "is_verified": true,
+      "optimal_value": 508.333336,
+      "variable_values": {
+        "x_carrots": 500.0,
+        "x_cucumbers": 166.66667
+      }
+    }
+  }
+]
